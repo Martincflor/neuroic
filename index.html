@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroIC | Interconsultas Neurológicas</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="lockScreen" class="lock-screen hidden">
+    <div class="lock-card">
+      <div class="brand-mark lock-mark">N</div>
+      <h1>NeuroIC</h1>
+      <p class="lock-sub">Sistema de interconsultas neurológicas</p>
+      <p class="lock-msg">Ingrese el código de acceso del servicio</p>
+      <input id="lockInput" type="password" placeholder="Código de acceso" autocomplete="off" />
+      <label class="lock-remember">
+        <input type="checkbox" id="lockRemember" /> Recordar en este dispositivo
+      </label>
+      <button id="lockBtn" class="primary-btn">Ingresar</button>
+      <p id="lockError" class="lock-error hidden">Código incorrecto. Intente nuevamente.</p>
+      <p class="lock-note">Acceso restringido al personal autorizado del Servicio de Neurología.</p>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">N</div>
+        <div>
+          <h1>NeuroIC</h1>
+          <p>Interconsultas neurológicas</p>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-view="dashboard">Panel</button>
+        <button class="nav-btn" data-view="nueva">Nueva interconsulta</button>
+        <button class="nav-btn" data-view="activas">Interconsultas</button>
+        <button class="nav-btn" data-view="pacientes">Pacientes</button>
+        <button class="nav-btn" data-view="pendientes">Pendientes</button>
+        <button class="nav-btn" data-view="reportes">Reportes</button>
+        <button class="nav-btn" data-view="hoja">Hoja de cálculo</button>
+        <button class="nav-btn" data-view="config">Configuración</button>
+      </nav>
+      <div class="sidebar-footer">
+        <button id="btnSeed" class="ghost-btn">Cargar demo ficticia</button>
+        <button id="btnClearAll" class="danger-ghost">Reiniciar demo</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Servicio de Neurología</p>
+          <h2 id="viewTitle">Panel de control</h2>
+        </div>
+        <div class="topbar-actions">
+          <div class="global-search">
+            <input id="globalSearch" type="search" placeholder="Buscar por paciente, HC, DNI, diagnóstico, servicio..." />
+          </div>
+          <button id="btnExportJson" class="primary-light">Exportar respaldo</button>
+        </div>
+      </header>
+
+      <section id="globalResults" class="global-results hidden"></section>
+
+      <section id="dashboard" class="view active">
+        <div class="metric-grid">
+          <article class="metric-card mint"><span id="mActivas">0</span><p>Activas</p></article>
+          <article class="metric-card lavender"><span id="mPendientes">0</span><p>Pendientes</p></article>
+          <article class="metric-card peach"><span id="mSeguimiento">0</span><p>En seguimiento</p></article>
+          <article class="metric-card sky"><span id="mMes">0</span><p>Este mes</p></article>
+        </div>
+
+        <div class="two-col">
+          <section class="card">
+            <div class="section-head">
+              <h3>Interconsultas activas</h3>
+              <button class="small-btn" data-view-jump="activas">Ver todas</button>
+            </div>
+            <div id="dashboardActiveList" class="list-stack"></div>
+          </section>
+
+          <section class="card">
+            <div class="section-head">
+              <h3>Pendientes críticos / vencidos</h3>
+              <button class="small-btn" data-view-jump="pendientes">Ver pendientes</button>
+            </div>
+            <div id="dashboardPendingList" class="list-stack"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="nueva" class="view">
+        <form id="consultaForm" class="form-card">
+          <div class="form-section pastel-blue">
+            <div class="section-head stacked">
+              <h3>1. Identificación del paciente</h3>
+              <p>Al ingresar HC o DNI se buscarán interconsultas previas y se mostrará una alerta de paciente conocido.</p>
+            </div>
+            <div class="grid-4">
+              <label>Historia clínica
+                <input name="hc" id="hcInput" autocomplete="off" required />
+              </label>
+              <label>DNI / documento
+                <input name="dni" id="dniInput" autocomplete="off" />
+              </label>
+              <label>Apellidos y nombres
+                <input name="nombre" id="nombreInput" autocomplete="off" required />
+              </label>
+              <label>Edad
+                <input name="edad" type="number" min="0" max="120" />
+              </label>
+              <label>Sexo
+                <select name="sexo">
+                  <option value="">Seleccionar</option>
+                  <option>Femenino</option>
+                  <option>Masculino</option>
+                  <option>Otro / no consignado</option>
+                </select>
+              </label>
+              <label>Teléfono / contacto
+                <input name="telefono" />
+              </label>
+              <label class="span-2">Observaciones administrativas
+                <input name="notasPaciente" placeholder="Opcional" />
+              </label>
+            </div>
+            <div id="knownPatientAlert" class="known-alert hidden"></div>
+          </div>
+
+          <div class="form-section pastel-mint">
+            <div class="section-head stacked">
+              <h3>2. Datos de la interconsulta</h3>
+              <p>Registro de procedencia, prioridad, cama, solicitante y motivo textual.</p>
+            </div>
+            <div class="grid-4">
+              <label>Fecha de solicitud
+                <input name="fechaSolicitud" type="date" required />
+              </label>
+              <label>Hora de solicitud
+                <input name="horaSolicitud" type="time" />
+              </label>
+              <label>Servicio solicitante
+                <input name="servicio" list="serviciosList" required placeholder="Medicina, UCI, Emergencia..." />
+              </label>
+              <label>Número de cama
+                <input name="cama" />
+              </label>
+              <label>Médico solicitante
+                <input name="medicoSolicitante" />
+              </label>
+              <label>Prioridad
+                <select name="prioridad">
+                  <option>Ordinaria</option>
+                  <option>Urgente</option>
+                  <option>Emergente</option>
+                </select>
+              </label>
+              <label>Tipo de evento
+                <select name="tipoEvento">
+                  <option>Interconsulta inicial</option>
+                  <option>Nueva interconsulta vinculada</option>
+                  <option>Reevaluación</option>
+                  <option>Nota de evolución neurológica</option>
+                  <option>Cierre neurológico</option>
+                  <option>Reapertura</option>
+                </select>
+              </label>
+              <label>Estado inicial
+                <select name="estado">
+                  <option>Nueva</option>
+                  <option>En evaluación</option>
+                  <option>Borrador</option>
+                  <option>Contestada</option>
+                  <option>En seguimiento</option>
+                  <option>Cerrada</option>
+                </select>
+              </label>
+              <label class="span-4">Motivo textual de interconsulta
+                <textarea name="motivo" rows="3" placeholder="Texto original o resumen del motivo solicitado por el servicio..."></textarea>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section pastel-lavender">
+            <div class="section-head stacked">
+              <h3>3. Respuesta neurológica</h3>
+              <p>Puede escribir, pegar texto o usar dictado del navegador. La firma del asistente valida la respuesta oficial.</p>
+            </div>
+            <div class="dictation-bar">
+              <button type="button" id="btnDictate" class="primary-btn">Iniciar dictado</button>
+              <span id="dictationStatus">Dictado inactivo</span>
+            </div>
+            <div class="grid-2">
+              <label>Fecha de evaluación
+                <input name="fechaEvaluacion" type="date" />
+              </label>
+              <label>Hora de evaluación
+                <input name="horaEvaluacion" type="time" />
+              </label>
+              <label>Médico asistente responsable
+                <input name="asistente" placeholder="Nombre del asistente" />
+              </label>
+              <label>Residente evaluador
+                <input name="residente1" placeholder="R1/R2/R3..." />
+              </label>
+              <label>Residente acompañante / otro
+                <input name="residente2" />
+              </label>
+              <label>Estado de validación
+                <select name="validacion">
+                  <option>Borrador</option>
+                  <option>Validado</option>
+                </select>
+              </label>
+              <label class="span-2">Resumen clínico
+                <textarea name="resumen" rows="3"></textarea>
+              </label>
+              <label class="span-2">Examen neurológico relevante
+                <textarea name="examen" rows="4"></textarea>
+              </label>
+              <label>Diagnóstico sindrómico
+                <input name="diagnosticoSindromico" list="sindromesList" placeholder="Encefalopatía, crisis epiléptica..." />
+              </label>
+              <label>Etiología probable
+                <select name="diagnosticoEtiologico">
+                  <option value="">Seleccionar</option>
+                  <option>Vascular</option>
+                  <option>Infecciosa</option>
+                  <option>Metabólica</option>
+                  <option>Tóxica / farmacológica</option>
+                  <option>Autoinmune</option>
+                  <option>Neoplásica</option>
+                  <option>Degenerativa</option>
+                  <option>Traumática</option>
+                  <option>Funcional / psicógena</option>
+                  <option>En estudio</option>
+                </select>
+              </label>
+              <label>Diagnóstico principal
+                <input name="dxPrincipal" />
+              </label>
+              <label>CIE-10 opcional
+                <input name="cie10" placeholder="I63, G40, G93.4..." />
+              </label>
+              <label>Diagnóstico inicial
+                <input name="dxInicial" />
+              </label>
+              <label>Diagnóstico actualizado
+                <input name="dxActualizado" />
+              </label>
+              <label class="span-2">Diagnóstico final neurológico / al cierre
+                <textarea name="dxFinal" rows="2"></textarea>
+              </label>
+              <label class="span-2">Cambios respecto a evaluación previa
+                <textarea name="comparacionPrevia" rows="3" placeholder="Estado de conciencia, déficit focal, lenguaje, crisis, imagen, diagnóstico y plan: igual / mejor / peor / nuevo hallazgo..."></textarea>
+              </label>
+              <label class="span-2">Plan diagnóstico
+                <textarea name="planDiagnostico" rows="3"></textarea>
+              </label>
+              <label class="span-2">Plan terapéutico
+                <textarea name="planTerapeutico" rows="3"></textarea>
+              </label>
+              <label class="span-2">Recomendaciones al servicio tratante / respuesta oficial
+                <textarea id="dictationTarget" name="recomendaciones" rows="7" placeholder="Dictar o escribir aquí la respuesta completa de la interconsulta..."></textarea>
+              </label>
+              <label>Requiere seguimiento neurológico
+                <select name="requiereSeguimiento">
+                  <option>No</option>
+                  <option>Sí</option>
+                </select>
+              </label>
+              <label>Fecha sugerida de reevaluación
+                <input name="fechaReevaluacion" type="date" />
+              </label>
+              <label>Firma del asistente
+                <input name="firmaAsistente" placeholder="Nombre completo" />
+              </label>
+              <label>Fecha/hora de validación
+                <input name="fechaValidacion" type="datetime-local" />
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section pastel-peach">
+            <div class="section-head">
+              <div>
+                <h3>4. Pendientes iniciales</h3>
+                <p>Agregue exámenes o acciones pendientes. Luego pueden cerrarse desde el módulo Pendientes.</p>
+              </div>
+              <button type="button" id="btnAddPendingRow" class="small-btn">Agregar pendiente</button>
+            </div>
+            <div id="pendingRows" class="pending-rows"></div>
+          </div>
+
+          <div class="form-actions">
+            <button type="reset" class="ghost-btn">Limpiar</button>
+            <button type="submit" class="primary-btn">Guardar interconsulta</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="activas" class="view">
+        <section class="card">
+          <div class="section-head stacked">
+            <h3>Interconsultas registradas</h3>
+            <p>Filtre, revise, valide, imprima, archive o abra la línea de tiempo del paciente.</p>
+          </div>
+          <div class="filters-grid">
+            <input id="consultaSearch" type="search" placeholder="Buscar..." />
+            <select id="filterEstado">
+              <option value="">Todos los estados</option>
+              <option>Nueva</option>
+              <option>En evaluación</option>
+              <option>Borrador</option>
+              <option>Contestada</option>
+              <option>En seguimiento</option>
+              <option>Cerrada</option>
+              <option>Archivo pasivo</option>
+            </select>
+            <select id="filterPrioridad">
+              <option value="">Todas las prioridades</option>
+              <option>Emergente</option>
+              <option>Urgente</option>
+              <option>Ordinaria</option>
+            </select>
+            <input id="filterServicio" placeholder="Servicio" />
+            <input id="filterDesde" type="date" />
+            <input id="filterHasta" type="date" />
+          </div>
+          <div id="consultaList" class="table-wrap"></div>
+        </section>
+      </section>
+
+      <section id="pacientes" class="view">
+        <section class="card">
+          <div class="section-head stacked">
+            <h3>Pacientes</h3>
+            <p>Acceda al expediente neurológico intrahospitalario y a la línea de tiempo longitudinal.</p>
+          </div>
+          <input id="patientSearch" class="full-search" type="search" placeholder="Buscar por nombre, HC o DNI..." />
+          <div id="patientList" class="list-stack"></div>
+        </section>
+      </section>
+
+      <section id="pendientes" class="view">
+        <section class="card">
+          <div class="section-head stacked">
+            <h3>Pendientes diagnósticos / terapéuticos</h3>
+            <p>Controle RM, TAC, EEG, EMG, LCR, laboratorio, reevaluaciones y otros pendientes.</p>
+          </div>
+          <div class="filters-grid compact">
+            <input id="pendingSearch" type="search" placeholder="Buscar pendiente..." />
+            <select id="pendingFilterEstado">
+              <option value="">Todos</option>
+              <option>Pendiente</option>
+              <option>Realizado</option>
+              <option>Revisado</option>
+              <option>Cancelado</option>
+            </select>
+          </div>
+          <div id="pendingList" class="table-wrap"></div>
+        </section>
+      </section>
+
+      <section id="reportes" class="view">
+        <div class="metric-grid report-metrics">
+          <article class="metric-card mint"><span id="rTotal">0</span><p>Total registradas</p></article>
+          <article class="metric-card lavender"><span id="rServicios">0</span><p>Servicios solicitantes</p></article>
+          <article class="metric-card peach"><span id="rDx">0</span><p>Diagnósticos únicos</p></article>
+          <article class="metric-card sky"><span id="rArchivadas">0</span><p>Archivo pasivo</p></article>
+        </div>
+        <div class="two-col">
+          <section class="card">
+            <h3>Interconsultas por servicio</h3>
+            <div id="reportServicios" class="report-bars"></div>
+          </section>
+          <section class="card">
+            <h3>Diagnósticos frecuentes</h3>
+            <div id="reportDx" class="report-bars"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="hoja" class="view">
+        <section class="card">
+          <div class="section-head stacked">
+            <h3>Registro tipo hoja de cálculo</h3>
+            <p>Vista consolidada de las interconsultas en el rango de tiempo que elija, con los datos más importantes. Puede descargarla a Excel o sincronizarla con su hoja de Google Sheets.</p>
+          </div>
+          <div class="filters-grid sheet-filters">
+            <label>Desde
+              <input id="sheetDesde" type="date" />
+            </label>
+            <label>Hasta
+              <input id="sheetHasta" type="date" />
+            </label>
+            <div class="preset-row">
+              <button type="button" class="small-btn" data-sheet-preset="mes">Este mes</button>
+              <button type="button" class="small-btn" data-sheet-preset="mes-anterior">Mes anterior</button>
+              <button type="button" class="small-btn" data-sheet-preset="30">Últimos 30 días</button>
+              <button type="button" class="small-btn" data-sheet-preset="anio">Este año</button>
+              <button type="button" class="small-btn" data-sheet-preset="todo">Todo</button>
+            </div>
+          </div>
+          <div class="form-actions left sheet-actions">
+            <button id="btnSheetExcel" class="primary-btn">Descargar a Excel (CSV)</button>
+            <button id="btnSheetSync" class="primary-light">Sincronizar con Google Sheets</button>
+            <button id="btnSheetOpen" class="primary-light">Abrir mi Google Sheets</button>
+          </div>
+          <p id="sheetRangeInfo" class="sheet-range-info"></p>
+          <div id="sheetTable" class="table-wrap sheet-scroll"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-head stacked">
+            <h3>Conexión con Google Sheets</h3>
+            <p>Configure una sola vez los enlaces de su hoja institucional. Las instrucciones completas están en la carpeta <strong>google-apps-script</strong> junto a la aplicación.</p>
+          </div>
+          <div class="grid-2">
+            <label>Enlace de su hoja de Google Sheets (para el botón “Abrir”)
+              <input id="cfgSheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." />
+            </label>
+            <label>Enlace del Web App de Apps Script (para sincronizar)
+              <input id="cfgWebAppUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+            </label>
+          </div>
+          <p class="config-hint">Al sincronizar se envían las interconsultas del rango elegido: las nuevas se agregan como filas y las ya enviadas se actualizan (no se duplican).</p>
+        </section>
+      </section>
+
+      <section id="config" class="view">
+        <section class="card">
+          <div class="section-head stacked">
+            <h3>Archivo pasivo y respaldo</h3>
+            <p>El archivo pasivo no borra información: solo oculta de la lista activa y mantiene búsqueda histórica.</p>
+          </div>
+          <div class="grid-3">
+            <label>Desde
+              <input id="archiveDesde" type="date" />
+            </label>
+            <label>Hasta
+              <input id="archiveHasta" type="date" />
+            </label>
+            <label>Estado a archivar
+              <select id="archiveEstado">
+                <option>Cerrada</option>
+                <option>Contestada</option>
+                <option>En seguimiento</option>
+                <option value="all">Todas en rango</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-actions left">
+            <button id="btnArchiveRange" class="primary-light">Enviar a archivo pasivo</button>
+            <button id="btnExportCsv" class="ghost-btn">Exportar CSV</button>
+            <label class="file-btn">Importar respaldo JSON
+              <input id="importJson" type="file" accept="application/json" hidden />
+            </label>
+          </div>
+        </section>
+
+        <section class="card warning-card">
+          <h3>Privacidad</h3>
+          <p>Esta versión guarda los datos en el navegador mediante almacenamiento local. Para uso real institucional, use cuenta institucional, control de accesos, copia de seguridad y validación del área legal/TI del hospital antes de ingresar datos reales identificables.</p>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="timelineDialog" class="dialog wide-dialog">
+    <div class="dialog-head">
+      <h3 id="timelineTitle">Línea de tiempo</h3>
+      <button class="icon-btn" data-close-dialog="timelineDialog">×</button>
+    </div>
+    <div id="timelineContent" class="timeline-content"></div>
+  </dialog>
+
+  <dialog id="consultaDialog" class="dialog wide-dialog">
+    <div class="dialog-head">
+      <h3 id="consultaDialogTitle">Interconsulta</h3>
+      <button class="icon-btn" data-close-dialog="consultaDialog">×</button>
+    </div>
+    <div id="consultaDetail" class="consulta-detail"></div>
+  </dialog>
+
+  <dialog id="followDialog" class="dialog">
+    <form id="followForm" method="dialog">
+      <div class="dialog-head">
+        <h3>Registrar seguimiento</h3>
+        <button type="button" class="icon-btn" data-close-dialog="followDialog">×</button>
+      </div>
+      <input type="hidden" name="consultaId" />
+      <div class="grid-2">
+        <label>Fecha
+          <input name="fecha" type="date" required />
+        </label>
+        <label>Hora
+          <input name="hora" type="time" />
+        </label>
+        <label>Responsable
+          <input name="responsable" />
+        </label>
+        <label>Requiere nuevo control
+          <select name="requiereControl">
+            <option>No</option>
+            <option>Sí</option>
+          </select>
+        </label>
+        <label class="span-2">Evolución
+          <textarea name="evolucion" rows="4" required></textarea>
+        </label>
+        <label class="span-2">Nuevos hallazgos
+          <textarea name="nuevosHallazgos" rows="3"></textarea>
+        </label>
+        <label class="span-2">Cambios en diagnóstico
+          <textarea name="cambiosDx" rows="2"></textarea>
+        </label>
+        <label class="span-2">Cambios en plan
+          <textarea name="cambiosPlan" rows="2"></textarea>
+        </label>
+        <label>Próxima fecha sugerida
+          <input name="proximaFecha" type="date" />
+        </label>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="ghost-btn" data-close-dialog="followDialog">Cancelar</button>
+        <button type="submit" class="primary-btn">Guardar seguimiento</button>
+      </div>
+    </form>
+  </dialog>
+
+  <datalist id="serviciosList">
+    <option>Emergencia</option>
+    <option>Medicina Interna</option>
+    <option>UCI</option>
+    <option>Cirugía</option>
+    <option>Traumatología</option>
+    <option>Gineco-Obstetricia</option>
+    <option>Pediatría</option>
+    <option>Psiquiatría</option>
+    <option>Nefrología</option>
+    <option>Cardiología</option>
+  </datalist>
+  <datalist id="sindromesList">
+    <option>Encefalopatía</option>
+    <option>Crisis epiléptica / epilepsia</option>
+    <option>ACV isquémico</option>
+    <option>ACV hemorrágico</option>
+    <option>Cefalea secundaria</option>
+    <option>Síndrome piramidal</option>
+    <option>Síndrome extrapiramidal</option>
+    <option>Síndrome meníngeo</option>
+    <option>Neuropatía periférica</option>
+    <option>Radiculopatía</option>
+    <option>Miopatía</option>
+    <option>Trastorno del movimiento</option>
+    <option>Alteración de conciencia</option>
+  </datalist>
+
+  <script src="app.js"></script>
+</body>
+</html>
